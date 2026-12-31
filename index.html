@@ -34,9 +34,7 @@
                 <h2 id="modalTitle">عنوان القسم</h2>
                 <span class="close-btn" onclick="closeModal()">&times;</span>
             </div>
-            <div class="modal-body" id="modalBody">
-                <!-- سيتم تعبئة خدمات القسم هنا تلقائياً -->
-            </div>
+            <div class="modal-body" id="modalBody"></div>
         </div>
     </div>
 
@@ -171,6 +169,29 @@
                                     { name: "فرد بمادة بوتوكس الشعر (حسب الطول والكثافة)", price: "ابتداءً من ٣٥ دينار" }
                                 ]
                             }
+                        ]
+                    },
+                    {
+                        id: "nails",
+                        icon: "fa-hand-sparkles",
+                        title: "الأظافر",
+                        isSub: false,
+                        items: [
+                            { name: "بدكير ومنكير بدون لون", price: "١٢ دينار" },
+                            { name: "بدكير ومنكير مع لون عادي", price: "١٤ دينار" },
+                            { name: "جلسة كالوس ريموفر للقدمين", price: "١٥ دينار" },
+                            { name: "منكير + تركيب أظافر", price: "١٥ دينار" },
+                            { name: "منكير + جل كلر", price: "١٥ دينار" },
+                            { name: "بدكير + جل كلر", price: "١٥ دينار" },
+                            { name: "بدكير ومنكير + جل كلر", price: "٣٠ دينار" },
+                            { name: "منكير + تركيب أظافر + جل كلر", price: "٢٥ دينار" },
+                            { name: "منكير + إكس جل", price: "٣٥ دينار" },
+                            { name: "جل إكستنشن", price: "٤٥ دينار" },
+                            { name: "بارافين يدين", price: "٦ دنانير" },
+                            { name: "بارافين قدمين", price: "٧ دنانير" },
+                            { name: "بارافين يدين + قدمين", price: "١٠ دنانير" },
+                            { name: "سكراب", price: "٢ دينار" },
+                            { name: "ديزاين (ابتداءً من)", price: "٢ دينار" }
                         ]
                     },
                     {
@@ -313,6 +334,29 @@
                         ]
                     },
                     {
+                        id: "nails",
+                        icon: "fa-hand-sparkles",
+                        title: "Nail Care",
+                        isSub: false,
+                        items: [
+                            { name: "Pedicure & Manicure without Polish", price: "12 JOD" },
+                            { name: "Pedicure & Manicure with Regular Polish", price: "14 JOD" },
+                            { name: "Foot Callus Remover Session", price: "15 JOD" },
+                            { name: "Manicure + Nail Extensions", price: "15 JOD" },
+                            { name: "Manicure + Gel Color", price: "15 JOD" },
+                            { name: "Pedicure + Gel Color", price: "15 JOD" },
+                            { name: "Pedicure & Manicure + Gel Color", price: "30 JOD" },
+                            { name: "Manicure + Nail Extensions + Gel Color", price: "25 JOD" },
+                            { name: "Manicure + Gel-X", price: "35 JOD" },
+                            { name: "Gel Extensions", price: "45 JOD" },
+                            { name: "Hand Paraffin Wax", price: "6 JOD" },
+                            { name: "Foot Paraffin Wax", price: "7 JOD" },
+                            { name: "Hands & Feet Paraffin Wax", price: "10 JOD" },
+                            { name: "Scrub", price: "2 JOD" },
+                            { name: "Nail Art (Starting from)", price: "From 2 JOD" }
+                        ]
+                    },
+                    {
                         id: "face",
                         icon: "fa-spa",
                         title: "Facial Hair Removal",
@@ -364,10 +408,9 @@
 
             data.categories.forEach(cat => {
                 const isOpen = openSectionId === cat.id;
-                
+
                 let contentHtml = '';
                 if (cat.isSub) {
-                    // إذا كان القسم يحتوي على أقسام فرعية (مثل الشعر)، نعرضها كشبكة مربعات (Grid)
                     contentHtml = `<div class="sub-blocks-grid">`;
                     cat.subSections.forEach(sub => {
                         contentHtml += `
@@ -379,7 +422,6 @@
                     });
                     contentHtml += `</div>`;
                 } else {
-                    // الأقسام العادية (العروس، المكياج، إلخ) تفتح خدماتها مباشرة
                     contentHtml = cat.items.map(item => `
                         <div class="service-item">
                             <span>${item.name}</span>
@@ -408,7 +450,6 @@
             renderMenu();
         }
 
-        // فتح النافذة المنبثقة (Pop-up) لقسم الشعر الفرعي المختار
         function openHairModal(subId) {
             const data = translations[currentLang];
             const hairCategory = data.categories.find(c => c.id === 'hair');
@@ -440,7 +481,6 @@
             document.body.style.overflow = 'auto';
         }
 
-        // إغلاق النافذة عند الضغط خارجها
         window.onclick = function(event) {
             const modal = document.getElementById('hairModal');
             if (event.target === modal) {
