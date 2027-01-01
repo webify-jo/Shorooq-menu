@@ -38,6 +38,41 @@
         </div>
     </div>
 
+    <!-- نافذة مراجعة الطلب وإرساله لواتساب -->
+    <div id="cartModal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2 id="cartModalTitle">اختياراتي للحجز</h2>
+                <span class="close-btn" onclick="closeCartModal()">&times;</span>
+            </div>
+            <div class="modal-body" id="cartModalBody"></div>
+            <div class="cart-modal-footer">
+                <div class="cart-total-summary" id="cartTotalSummary"></div>
+                <p class="cart-note" id="cartNoteText"></p>
+                <div class="cart-actions">
+                    <button class="cart-clear-btn" onclick="clearCart()" id="clearCartBtn">مسح الكل</button>
+                    <button class="cart-send-btn" onclick="sendToWhatsApp()" id="sendWaBtn">
+                        <i class="fa-brands fa-whatsapp"></i> إرسال الطلب عبر واتساب
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- الشريط السفلي العائم للاختيارات -->
+    <div id="floatingCartBar" class="floating-cart-bar" style="display: none;">
+        <div class="floating-cart-info" onclick="openCartModal()">
+            <span class="cart-count-badge" id="cartCount">0</span>
+            <div class="cart-bar-text">
+                <span id="cartBarLabel">الخدمات المختارة</span>
+                <strong id="cartBarTotal">٠ دينار</strong>
+            </div>
+        </div>
+        <button class="floating-cart-btn" onclick="openCartModal()" id="cartBarActionBtn">
+            مراجعة وإرسال <i class="fa-brands fa-whatsapp"></i>
+        </button>
+    </div>
+
     <!-- قسم التواصل ومواقع التواصل الاجتماعي واللوكيشن -->
     <section class="contact-section">
         <h3 id="connectTitle">تواصل معنا & موقعنا</h3>
@@ -65,6 +100,10 @@
     <script>
         let currentLang = 'ar';
         let openSectionId = null;
+        let currentModalSubId = null;
+        let selectedServices = []; // لتخزين معرفات الخدمات المختارة (catId|subId|index)
+
+        const SALON_PHONE = "962790227489";
 
         const translations = {
             ar: {
@@ -73,6 +112,20 @@
                 connect: "تواصل معنا & موقعنا",
                 location: "الموقع: طبربور، عمان، الأردن",
                 footer: "© 2026 Shorooq Salah Beauty Salon. جميع الحقوق محفوظة.",
+                cartTitle: "اختياراتي للحجز",
+                cartBarLabel: "الخدمات المختارة",
+                cartBarAction: "مراجعة وإرسال",
+                clearBtn: "مسح الكل",
+                sendWaBtn: "إرسال الطلب عبر واتساب",
+                emptyCart: "لم تقومي باختيار أي خدمة بعد.",
+                fixedTotalLabel: "المجموع التقديري للبنود الثابتة:",
+                plusConsultation: "+ بنود تتحدد بعد المعاينة",
+                consultationOnly: "يُحدد السعر النهائي بعد المعاينة",
+                currency: "دينار",
+                noteText: "ملاحظة: الخدمات ذات النطاق السعري أو «ابتداءً من» تعتمد على الطول والكثافة أو حالة الشعر، وتُحدد نهائياً بعد المعاينة.",
+                waHeader: "مرحباً Shorooq Salah Beauty Salon ✨\nحابّة أحجز الخدمات التالية من المنيو:\n\n",
+                waTotal: "\nالمجموع التقديري للبنود الثابتة: ",
+                waNote: "\n\nملاحظة: الأسعار التقديرية أو التي تبدأ من مبلغ معيّن تتحدّد نهائياً بعد المعاينة.\nبانتظار تأكيدكم للموعد المتاح، شكراً لكم!",
                 categories: [
                     {
                         id: "bridal",
@@ -80,13 +133,13 @@
                         title: "العروس",
                         isSub: false,
                         items: [
-                            { name: "باكيج عروس أبيض (1): مكياج + تسريحة + بدي فاونديشن + تلبيس البدلة", price: "٢٠٠ دينار" },
-                            { name: "باكيج عروس أبيض (2): مكياج + تسريحة + بدي فاونديشن + اكستنشن حراري + أظافر (تركيب) لون عادي", price: "٢٥٠ دينار" },
-                            { name: "باكيج عروس أبيض (3): مكياج + تسريحة + بدي فاونديشن + اكستنشن حراري + أظافر جل كلر", price: "٣٠٠ دينار" },
-                            { name: "عروس خطبة: مكياج + تسريحة + تلبيس بدلة", price: "١٥٠ دينار" },
-                            { name: "سكند لوك شعر (شامل الخدمة للفندق داخل عمان)", price: "٦٠ دينار" },
-                            { name: "سكند لوك مكياج (شامل الخدمة للفندق داخل عمان)", price: "٦٠ دينار" },
-                            { name: "سكند لوك مكياج وشعر (شامل الخدمة للفندق داخل عمان)", price: "١٠٠ دينار" }
+                            { name: "باكيج عروس أبيض (1): مكياج + تسريحة + بدي فاونديشن + تلبيس البدلة", price: "٢٠٠ دينار", numericPrice: 200 },
+                            { name: "باكيج عروس أبيض (2): مكياج + تسريحة + بدي فاونديشن + اكستنشن حراري + أظافر (تركيب) لون عادي", price: "٢٥٠ دينار", numericPrice: 250 },
+                            { name: "باكيج عروس أبيض (3): مكياج + تسريحة + بدي فاونديشن + اكستنشن حراري + أظافر جل كلر", price: "٣٠٠ دينار", numericPrice: 300 },
+                            { name: "عروس خطبة: مكياج + تسريحة + تلبيس بدلة", price: "١٥٠ دينار", numericPrice: 150 },
+                            { name: "سكند لوك شعر (شامل الخدمة للفندق داخل عمان)", price: "٦٠ دينار", numericPrice: 60 },
+                            { name: "سكند لوك مكياج (شامل الخدمة للفندق داخل عمان)", price: "٦٠ دينار", numericPrice: 60 },
+                            { name: "سكند لوك مكياج وشعر (شامل الخدمة للفندق داخل عمان)", price: "١٠٠ دينار", numericPrice: 100 }
                         ]
                     },
                     {
@@ -95,10 +148,10 @@
                         title: "المكياج",
                         isSub: false,
                         items: [
-                            { name: "مكياج عيون بدون رموش", price: "١٠ دنانير" },
-                            { name: "مكياج عيون مع رموش", price: "١٥ دينار" },
-                            { name: "مكياج وجه كامل بدون رموش", price: "٢٠ دينار" },
-                            { name: "مكياج وجه كامل مع رموش", price: "٢٥ دينار" }
+                            { name: "مكياج عيون بدون رموش", price: "١٠ دنانير", numericPrice: 10 },
+                            { name: "مكياج عيون مع رموش", price: "١٥ دينار", numericPrice: 15 },
+                            { name: "مكياج وجه كامل بدون رموش", price: "٢٠ دينار", numericPrice: 20 },
+                            { name: "مكياج وجه كامل مع رموش", price: "٢٥ دينار", numericPrice: 25 }
                         ]
                     },
                     {
@@ -112,15 +165,15 @@
                                 title: "التساريح والستشوار",
                                 icon: "fa-wind",
                                 items: [
-                                    { name: "حمام الشعر", price: "٢ دينار" },
-                                    { name: "ويفي ستايل", price: "١٥ دينار" },
-                                    { name: "ريترو ستايل", price: "١٥ دينار" },
-                                    { name: "تساريح نص رفع", price: "٢٠ دينار" },
-                                    { name: "تساريح رفع كامل", price: "٢٠ دينار" },
-                                    { name: "تسريحة رفع / نص رفع أطفال", price: "١٥ دينار" },
-                                    { name: "تسريحة ويفي أطفال", price: "١٠ دنانير" },
-                                    { name: "سشوار (حسب طول وكثافة الشعر)", price: "٥ - ١٢ دينار" },
-                                    { name: "سشوار ويفي (إضافة)", price: "+٢ دينار" }
+                                    { name: "حمام الشعر", price: "٢ دينار", numericPrice: 2 },
+                                    { name: "ويفي ستايل", price: "١٥ دينار", numericPrice: 15 },
+                                    { name: "ريترو ستايل", price: "١٥ دينار", numericPrice: 15 },
+                                    { name: "تساريح نص رفع", price: "٢٠ دينار", numericPrice: 20 },
+                                    { name: "تساريح رفع كامل", price: "٢٠ دينار", numericPrice: 20 },
+                                    { name: "تسريحة رفع / نص رفع أطفال", price: "١٥ دينار", numericPrice: 15 },
+                                    { name: "تسريحة ويفي أطفال", price: "١٠ دنانير", numericPrice: 10 },
+                                    { name: "سشوار (حسب طول وكثافة الشعر)", price: "٥ - ١٢ دينار", numericPrice: null },
+                                    { name: "سشوار ويفي (إضافة)", price: "+٢ دينار", numericPrice: 2 }
                                 ]
                             },
                             {
@@ -128,13 +181,13 @@
                                 title: "قص الشعر",
                                 icon: "fa-scissors",
                                 items: [
-                                    { name: "غرة ستريت", price: "مجاناً" },
-                                    { name: "غرة تدريج", price: "٢ دينار" },
-                                    { name: "أطراف الشعر", price: "٣ دنانير" },
-                                    { name: "قصة كاملة", price: "٥ دنانير" },
-                                    { name: "قص شعر كيرلي", price: "٧ دنانير" },
-                                    { name: "قص شعر أطفال", price: "٣ دنانير" },
-                                    { name: "قص أطراف شعر أطفال", price: "٢ دينار" }
+                                    { name: "غرة ستريت", price: "مجاناً", numericPrice: 0 },
+                                    { name: "غرة تدريج", price: "٢ دينار", numericPrice: 2 },
+                                    { name: "أطراف الشعر", price: "٣ دنانير", numericPrice: 3 },
+                                    { name: "قصة كاملة", price: "٥ دنانير", numericPrice: 5 },
+                                    { name: "قص شعر كيرلي", price: "٧ دنانير", numericPrice: 7 },
+                                    { name: "قص شعر أطفال", price: "٣ دنانير", numericPrice: 3 },
+                                    { name: "قص أطراف شعر أطفال", price: "٢ دينار", numericPrice: 2 }
                                 ]
                             },
                             {
@@ -142,12 +195,12 @@
                                 title: "صبغ وتلوين الشعر",
                                 icon: "fa-palette",
                                 items: [
-                                    { name: "تست قبل الصبغة واستشارة", price: "مجاني" },
-                                    { name: "صبغة جذور (يشمل رينس مجاني)", price: "١٠ دنانير" },
-                                    { name: "صبغة لون واحد (باستخدام مواد الزبونة)", price: "٥ - ٧ دنانير" },
-                                    { name: "صبغة لون واحد بدون سحب لون (حسب الطول والكثافة)", price: "١٥ - ٤٠ دينار" },
-                                    { name: "إضافة سحب لون", price: "٢٠ - ٣٠ دينار" },
-                                    { name: "تخصيل الشعر بجميع أشكاله (ابتداءً من)", price: "٥٠ دينار" }
+                                    { name: "تست قبل الصبغة واستشارة", price: "مجاني", numericPrice: 0 },
+                                    { name: "صبغة جذور (يشمل رينس مجاني)", price: "١٠ دنانير", numericPrice: 10 },
+                                    { name: "صبغة لون واحد (باستخدام مواد الزبونة)", price: "٥ - ٧ دنانير", numericPrice: null },
+                                    { name: "صبغة لون واحد بدون سحب لون (حسب الطول والكثافة)", price: "١٥ - ٤٠ دينار", numericPrice: null },
+                                    { name: "إضافة سحب لون", price: "٢٠ - ٣٠ دينار", numericPrice: null },
+                                    { name: "تخصيل الشعر بجميع أشكاله (ابتداءً من)", price: "٥٠ دينار", numericPrice: null }
                                 ]
                             },
                             {
@@ -155,13 +208,13 @@
                                 title: "جلسات العناية بالشعر",
                                 icon: "fa-spa",
                                 items: [
-                                    { name: "جلسة ديتوكس فروة الرأس", price: "١٥ دينار" },
-                                    { name: "جلسة كيو ويب للتغذية والترطيب العميق", price: "١٥ دينار" },
-                                    { name: "جلسة زيت بذور العنب للترطيب الداخلي", price: "١٠ دنانير" },
-                                    { name: "باكيج ديتوكس فروة الرأس + جلسة كيو ويب", price: "٢٣ دينار" },
-                                    { name: "باكيج ديتوكس فروة الرأس + جلسة بذور العنب", price: "٢٠ دينار" },
-                                    { name: "جلسة إزالة التقصف (حسب حالة الشعر)", price: "٧ - ١٢ دينار" },
-                                    { name: "إضافة قص + سشوار إلى جلسات العناية", price: "٥ دنانير" }
+                                    { name: "جلسة ديتوكس فروة الرأس", price: "١٥ دينار", numericPrice: 15 },
+                                    { name: "جلسة كيو ويب للتغذية والترطيب العميق", price: "١٥ دينار", numericPrice: 15 },
+                                    { name: "جلسة زيت بذور العنب للترطيب الداخلي", price: "١٠ دنانير", numericPrice: 10 },
+                                    { name: "باكيج ديتوكس فروة الرأس + جلسة كيو ويب", price: "٢٣ دينار", numericPrice: 23 },
+                                    { name: "باكيج ديتوكس فروة الرأس + جلسة بذور العنب", price: "٢٠ دينار", numericPrice: 20 },
+                                    { name: "جلسة إزالة التقصف (حسب حالة الشعر)", price: "٧ - ١٢ دينار", numericPrice: null },
+                                    { name: "إضافة قص + سشوار إلى جلسات العناية", price: "٥ دنانير", numericPrice: 5 }
                                 ]
                             },
                             {
@@ -169,8 +222,8 @@
                                 title: "فرد الشعر الدائم",
                                 icon: "fa-spray-can-sparkles",
                                 items: [
-                                    { name: "فرد بمادة ماء الذهب (حسب الطول والكثافة)", price: "ابتداءً من ٥٠ دينار" },
-                                    { name: "فرد بمادة بوتوكس الشعر (حسب الطول والكثافة)", price: "ابتداءً من ٣٥ دينار" }
+                                    { name: "فرد بمادة ماء الذهب (حسب الطول والكثافة)", price: "ابتداءً من ٥٠ دينار", numericPrice: null },
+                                    { name: "فرد بمادة بوتوكس الشعر (حسب الطول والكثافة)", price: "ابتداءً من ٣٥ دينار", numericPrice: null }
                                 ]
                             }
                         ]
@@ -181,18 +234,18 @@
                         title: "العناية بالبشرة",
                         isSub: false,
                         items: [
-                            { name: "هيدرافيشل", price: "٢٠ دينار" },
-                            { name: "ديرمابن (ابتداءً من)", price: "٢٠ دينار" },
-                            { name: "هيدرافيشل اليدين", price: "١٠ دنانير" },
-                            { name: "ديرمابن لليدين", price: "٢٠ دينار" },
-                            { name: "٣ جلسات ديرمابن + ميزوثيرابي للوجه (هدية هيدرافيشل اليدين)", price: "٦٥ دينار" },
-                            { name: "ديرمابن + إكسوزوم", price: "٣٠ دينار" },
-                            { name: "تقشير ذكي PRX + ديرمابن", price: "٤٥ دينار" },
-                            { name: "جلسة تقشير ألماسي للجسم كامل", price: "٤٠ دينار" },
-                            { name: "جلسة تقشير ألماسي للوجه", price: "١٥ دينار" },
-                            { name: "جلسة تقشير ألماسي لليدين", price: "١٠ دنانير" },
-                            { name: "جلسة تقشير ألماسي للوجه واليدين", price: "٢٠ دينار" },
-                            { name: "ديرمابلانينج", price: "١٠ دنانير" }
+                            { name: "هيدرافيشل", price: "٢٠ دينار", numericPrice: 20 },
+                            { name: "ديرمابن (ابتداءً من)", price: "٢٠ دينار", numericPrice: null },
+                            { name: "هيدرافيشل اليدين", price: "١٠ دنانير", numericPrice: 10 },
+                            { name: "ديرمابن لليدين", price: "٢٠ دينار", numericPrice: 20 },
+                            { name: "٣ جلسات ديرمابن + ميزوثيرابي للوجه (هدية هيدرافيشل اليدين)", price: "٦٥ دينار", numericPrice: 65 },
+                            { name: "ديرمابن + إكسوزوم", price: "٣٠ دينار", numericPrice: 30 },
+                            { name: "تقشير ذكي PRX + ديرمابن", price: "٤٥ دينار", numericPrice: 45 },
+                            { name: "جلسة تقشير ألماسي للجسم كامل", price: "٤٠ دينار", numericPrice: 40 },
+                            { name: "جلسة تقشير ألماسي للوجه", price: "١٥ دينار", numericPrice: 15 },
+                            { name: "جلسة تقشير ألماسي لليدين", price: "١٠ دنانير", numericPrice: 10 },
+                            { name: "جلسة تقشير ألماسي للوجه واليدين", price: "٢٠ دينار", numericPrice: 20 },
+                            { name: "ديرمابلانينج", price: "١٠ دنانير", numericPrice: 10 }
                         ]
                     },
                     {
@@ -201,21 +254,21 @@
                         title: "الأظافر",
                         isSub: false,
                         items: [
-                            { name: "بدكير ومنكير بدون لون", price: "١٢ دينار" },
-                            { name: "بدكير ومنكير مع لون عادي", price: "١٤ دينار" },
-                            { name: "جلسة كالوس ريموفر للقدمين", price: "١٥ دينار" },
-                            { name: "منكير + تركيب أظافر", price: "١٥ دينار" },
-                            { name: "منكير + جل كلر", price: "١٥ دينار" },
-                            { name: "بدكير + جل كلر", price: "١٥ دينار" },
-                            { name: "بدكير ومنكير + جل كلر", price: "٣٠ دينار" },
-                            { name: "منكير + تركيب أظافر + جل كلر", price: "٢٥ دينار" },
-                            { name: "منكير + إكس جل", price: "٣٥ دينار" },
-                            { name: "جل إكستنشن", price: "٤٥ دينار" },
-                            { name: "بارافين يدين", price: "٦ دنانير" },
-                            { name: "بارافين قدمين", price: "٧ دنانير" },
-                            { name: "بارافين يدين + قدمين", price: "١٠ دنانير" },
-                            { name: "سكراب", price: "٢ دينار" },
-                            { name: "ديزاين (ابتداءً من)", price: "٢ دينار" }
+                            { name: "بدكير ومنكير بدون لون", price: "١٢ دينار", numericPrice: 12 },
+                            { name: "بدكير ومنكير مع لون عادي", price: "١٤ دينار", numericPrice: 14 },
+                            { name: "جلسة كالوس ريموفر للقدمين", price: "١٥ دينار", numericPrice: 15 },
+                            { name: "منكير + تركيب أظافر", price: "١٥ دينار", numericPrice: 15 },
+                            { name: "منكير + جل كلر", price: "١٥ دينار", numericPrice: 15 },
+                            { name: "بدكير + جل كلر", price: "١٥ دينار", numericPrice: 15 },
+                            { name: "بدكير ومنكير + جل كلر", price: "٣٠ دينار", numericPrice: 30 },
+                            { name: "منكير + تركيب أظافر + جل كلر", price: "٢٥ دينار", numericPrice: 25 },
+                            { name: "منكير + إكس جل", price: "٣٥ دينار", numericPrice: 35 },
+                            { name: "جل إكستنشن", price: "٤٥ دينار", numericPrice: 45 },
+                            { name: "بارافين يدين", price: "٦ دنانير", numericPrice: 6 },
+                            { name: "بارافين قدمين", price: "٧ دنانير", numericPrice: 7 },
+                            { name: "بارافين يدين + قدمين", price: "١٠ دنانير", numericPrice: 10 },
+                            { name: "سكراب", price: "٢ دينار", numericPrice: 2 },
+                            { name: "ديزاين (ابتداءً من)", price: "٢ دينار", numericPrice: null }
                         ]
                     },
                     {
@@ -224,12 +277,12 @@
                         title: "الصحة الجسدية",
                         isSub: false,
                         items: [
-                            { name: "جلسة حجامة للظهر والأكتاف والرقبة (٧ كاسات)", price: "١٥ دينار" },
-                            { name: "جلسة حجامة لآلام الركب", price: "٧ دنانير" },
-                            { name: "جلسة حجامة للرأس", price: "٧ دنانير" },
-                            { name: "جلسة حجامة للقدم والكاحل", price: "٧ دنانير" },
-                            { name: "جلسة الحجامة الشاملة لكل المناطق", price: "٢٥ دينار" },
-                            { name: "مساج تحريك الدورة الدموية (١٥ دقيقة)", price: "١٠ دنانير" }
+                            { name: "جلسة حجامة للظهر والأكتاف والرقبة (٧ كاسات)", price: "١٥ دينار", numericPrice: 15 },
+                            { name: "جلسة حجامة لآلام الركب", price: "٧ دنانير", numericPrice: 7 },
+                            { name: "جلسة حجامة للرأس", price: "٧ دنانير", numericPrice: 7 },
+                            { name: "جلسة حجامة للقدم والكاحل", price: "٧ دنانير", numericPrice: 7 },
+                            { name: "جلسة الحجامة الشاملة لكل المناطق", price: "٢٥ دينار", numericPrice: 25 },
+                            { name: "مساج تحريك الدورة الدموية (١٥ دقيقة)", price: "١٠ دنانير", numericPrice: 10 }
                         ]
                     },
                     {
@@ -238,13 +291,13 @@
                         title: "إزالة شعر الوجه",
                         isSub: false,
                         items: [
-                            { name: "واكس الوجه كامل", price: "٥ دنانير" },
-                            { name: "واكس الوجه مع أسفل الذقن والرقبة", price: "٧ دنانير" },
-                            { name: "خيط وجه كامل", price: "٥ دنانير" },
-                            { name: "حواجب", price: "٢ دينار" },
-                            { name: "شوارب", price: "١ دينار" },
-                            { name: "إزالة شعر الوجه بالديرمابلانينج (جلسة)", price: "١٠ دنانير" },
-                            { name: "إزالة شعر الوجه بالشيفنج (فلامينجو)", price: "٣ دنانير" }
+                            { name: "واكس الوجه كامل", price: "٥ دنانير", numericPrice: 5 },
+                            { name: "واكس الوجه مع أسفل الذقن والرقبة", price: "٧ دنانير", numericPrice: 7 },
+                            { name: "خيط وجه كامل", price: "٥ دنانير", numericPrice: 5 },
+                            { name: "حواجب", price: "٢ دينار", numericPrice: 2 },
+                            { name: "شوارب", price: "١ دينار", numericPrice: 1 },
+                            { name: "إزالة شعر الوجه بالديرمابلانينج (جلسة)", price: "١٠ دنانير", numericPrice: 10 },
+                            { name: "إزالة شعر الوجه بالشيفنج (فلامينجو)", price: "٣ دنانير", numericPrice: 3 }
                         ]
                     },
                     {
@@ -253,16 +306,16 @@
                         title: "تجميل الرموش والحواجب",
                         isSub: false,
                         items: [
-                            { name: "رفع الرموش LVL", price: "١٥ دينار" },
-                            { name: "رفع الحواجب (هافانا) مع تشقير", price: "١٥ دينار" },
-                            { name: "رفع الرموش + حواجب", price: "٢٥ دينار" },
-                            { name: "تشقير الحواجب بدون رفع", price: "٥ دنانير" },
-                            { name: "تركيب رموش لاين يومي", price: "٣ دنانير" },
-                            { name: "تركيب رموش أسبوعي", price: "١٠ دنانير" },
-                            { name: "تركيب رموش شهري كلاسيك", price: "٢٥ دينار" },
-                            { name: "تركيب رموش شهري هايبرد", price: "٣٠ دينار" },
-                            { name: "تركيب رموش شهري فوليوم", price: "٤٠ دينار" },
-                            { name: "تركيب رموش شهري سيلك", price: "٥٠ دينار" }
+                            { name: "رفع الرموش LVL", price: "١٥ دينار", numericPrice: 15 },
+                            { name: "رفع الحواجب (هافانا) مع تشقير", price: "١٥ دينار", numericPrice: 15 },
+                            { name: "رفع الرموش + حواجب", price: "٢٥ دينار", numericPrice: 25 },
+                            { name: "تشقير الحواجب بدون رفع", price: "٥ دنانير", numericPrice: 5 },
+                            { name: "تركيب رموش لاين يومي", price: "٣ دنانير", numericPrice: 3 },
+                            { name: "تركيب رموش أسبوعي", price: "١٠ دنانير", numericPrice: 10 },
+                            { name: "تركيب رموش شهري كلاسيك", price: "٢٥ دينار", numericPrice: 25 },
+                            { name: "تركيب رموش شهري هايبرد", price: "٣٠ دينار", numericPrice: 30 },
+                            { name: "تركيب رموش شهري فوليوم", price: "٤٠ دينار", numericPrice: 40 },
+                            { name: "تركيب رموش شهري سيلك", price: "٥٠ دينار", numericPrice: 50 }
                         ]
                     }
                 ]
@@ -273,6 +326,20 @@
                 connect: "Connect With Us & Location",
                 location: "Location: Tabarbour, Amman, Jordan",
                 footer: "© 2026 Shorooq Salah Beauty Salon. All Rights Reserved.",
+                cartTitle: "My Booking Selections",
+                cartBarLabel: "Selected Services",
+                cartBarAction: "Review & Send",
+                clearBtn: "Clear All",
+                sendWaBtn: "Send Request via WhatsApp",
+                emptyCart: "You haven't selected any services yet.",
+                fixedTotalLabel: "Estimated Total (Fixed items):",
+                plusConsultation: "+ items upon consultation",
+                consultationOnly: "Final price determined upon consultation",
+                currency: "JOD",
+                noteText: "Note: Services with price ranges or 'Starting from' depend on hair length, thickness, or condition, and are confirmed after consultation.",
+                waHeader: "Hello Shorooq Salah Beauty Salon ✨\nI would like to book the following services from the menu:\n\n",
+                waTotal: "\nEstimated Total (Fixed items): ",
+                waNote: "\n\nNote: Price ranges or 'From' prices are finalized after consultation.\nLooking forward to your confirmation!",
                 categories: [
                     {
                         id: "bridal",
@@ -280,13 +347,13 @@
                         title: "Bridal Packages",
                         isSub: false,
                         items: [
-                            { name: "White Bridal Package (1): Makeup + Hairstyle + Body Foundation + Dress Fitting", price: "200 JOD" },
-                            { name: "White Bridal Package (2): Makeup + Hairstyle + Body Foundation + Thermal Hair Extensions + Regular Nails", price: "250 JOD" },
-                            { name: "White Bridal Package (3): Makeup + Hairstyle + Body Foundation + Thermal Hair Extensions + Gel Color Nails", price: "300 JOD" },
-                            { name: "Engagement Bride: Makeup + Hairstyle + Dress Fitting", price: "150 JOD" },
-                            { name: "Second Look Hair (Includes Hotel Service in Amman)", price: "60 JOD" },
-                            { name: "Second Look Makeup (Includes Hotel Service in Amman)", price: "60 JOD" },
-                            { name: "Second Look Makeup & Hair (Includes Hotel Service in Amman)", price: "100 JOD" }
+                            { name: "White Bridal Package (1): Makeup + Hairstyle + Body Foundation + Dress Fitting", price: "200 JOD", numericPrice: 200 },
+                            { name: "White Bridal Package (2): Makeup + Hairstyle + Body Foundation + Thermal Hair Extensions + Regular Nails", price: "250 JOD", numericPrice: 250 },
+                            { name: "White Bridal Package (3): Makeup + Hairstyle + Body Foundation + Thermal Hair Extensions + Gel Color Nails", price: "300 JOD", numericPrice: 300 },
+                            { name: "Engagement Bride: Makeup + Hairstyle + Dress Fitting", price: "150 JOD", numericPrice: 150 },
+                            { name: "Second Look Hair (Includes Hotel Service in Amman)", price: "60 JOD", numericPrice: 60 },
+                            { name: "Second Look Makeup (Includes Hotel Service in Amman)", price: "60 JOD", numericPrice: 60 },
+                            { name: "Second Look Makeup & Hair (Includes Hotel Service in Amman)", price: "100 JOD", numericPrice: 100 }
                         ]
                     },
                     {
@@ -295,10 +362,10 @@
                         title: "Makeup",
                         isSub: false,
                         items: [
-                            { name: "Eye Makeup without Lashes", price: "10 JOD" },
-                            { name: "Eye Makeup with Lashes", price: "15 JOD" },
-                            { name: "Full Face Makeup without Lashes", price: "20 JOD" },
-                            { name: "Full Face Makeup with Lashes", price: "25 JOD" }
+                            { name: "Eye Makeup without Lashes", price: "10 JOD", numericPrice: 10 },
+                            { name: "Eye Makeup with Lashes", price: "15 JOD", numericPrice: 15 },
+                            { name: "Full Face Makeup without Lashes", price: "20 JOD", numericPrice: 20 },
+                            { name: "Full Face Makeup with Lashes", price: "25 JOD", numericPrice: 25 }
                         ]
                     },
                     {
@@ -312,15 +379,15 @@
                                 title: "Styling & Blow Dry",
                                 icon: "fa-wind",
                                 items: [
-                                    { name: "Hair Wash", price: "2 JOD" },
-                                    { name: "Wavy Style", price: "15 JOD" },
-                                    { name: "Retro Style", price: "15 JOD" },
-                                    { name: "Half-Up Hairstyle", price: "20 JOD" },
-                                    { name: "Full Updo Hairstyle", price: "20 JOD" },
-                                    { name: "Kids Updo / Half-Up Hairstyle", price: "15 JOD" },
-                                    { name: "Kids Wavy Hairstyle", price: "10 JOD" },
-                                    { name: "Blow Dry (Depending on length & thickness)", price: "5 - 12 JOD" },
-                                    { name: "Wavy Blow Dry (Add-on)", price: "+2 JOD" }
+                                    { name: "Hair Wash", price: "2 JOD", numericPrice: 2 },
+                                    { name: "Wavy Style", price: "15 JOD", numericPrice: 15 },
+                                    { name: "Retro Style", price: "15 JOD", numericPrice: 15 },
+                                    { name: "Half-Up Hairstyle", price: "20 JOD", numericPrice: 20 },
+                                    { name: "Full Updo Hairstyle", price: "20 JOD", numericPrice: 20 },
+                                    { name: "Kids Updo / Half-Up Hairstyle", price: "15 JOD", numericPrice: 15 },
+                                    { name: "Kids Wavy Hairstyle", price: "10 JOD", numericPrice: 10 },
+                                    { name: "Blow Dry (Depending on length & thickness)", price: "5 - 12 JOD", numericPrice: null },
+                                    { name: "Wavy Blow Dry (Add-on)", price: "+2 JOD", numericPrice: 2 }
                                 ]
                             },
                             {
@@ -328,13 +395,13 @@
                                 title: "Hair Cutting",
                                 icon: "fa-scissors",
                                 items: [
-                                    { name: "Straight Bangs Trim", price: "Free" },
-                                    { name: "Layered Bangs Trim", price: "2 JOD" },
-                                    { name: "Hair Ends Trim", price: "3 JOD" },
-                                    { name: "Full Haircut", price: "5 JOD" },
-                                    { name: "Curly Haircut", price: "7 JOD" },
-                                    { name: "Kids Haircut", price: "3 JOD" },
-                                    { name: "Kids Hair Ends Trim", price: "2 JOD" }
+                                    { name: "Straight Bangs Trim", price: "Free", numericPrice: 0 },
+                                    { name: "Layered Bangs Trim", price: "2 JOD", numericPrice: 2 },
+                                    { name: "Hair Ends Trim", price: "3 JOD", numericPrice: 3 },
+                                    { name: "Full Haircut", price: "5 JOD", numericPrice: 5 },
+                                    { name: "Curly Haircut", price: "7 JOD", numericPrice: 7 },
+                                    { name: "Kids Haircut", price: "3 JOD", numericPrice: 3 },
+                                    { name: "Kids Hair Ends Trim", price: "2 JOD", numericPrice: 2 }
                                 ]
                             },
                             {
@@ -342,12 +409,12 @@
                                 title: "Hair Coloring",
                                 icon: "fa-palette",
                                 items: [
-                                    { name: "Hair Dye Strand Test & Consultation", price: "Free" },
-                                    { name: "Root Touch-up (Includes free rinse)", price: "10 JOD" },
-                                    { name: "Single Color Dye (Client's own product)", price: "5 - 7 JOD" },
-                                    { name: "Single Color Dye without Bleaching (By length & thickness)", price: "15 - 40 JOD" },
-                                    { name: "Bleaching Add-on", price: "20 - 30 JOD" },
-                                    { name: "Hair Highlights (All styles, starting from)", price: "50 JOD" }
+                                    { name: "Hair Dye Strand Test & Consultation", price: "Free", numericPrice: 0 },
+                                    { name: "Root Touch-up (Includes free rinse)", price: "10 JOD", numericPrice: 10 },
+                                    { name: "Single Color Dye (Client's own product)", price: "5 - 7 JOD", numericPrice: null },
+                                    { name: "Single Color Dye without Bleaching (By length & thickness)", price: "15 - 40 JOD", numericPrice: null },
+                                    { name: "Bleaching Add-on", price: "20 - 30 JOD", numericPrice: null },
+                                    { name: "Hair Highlights (All styles, starting from)", price: "50 JOD", numericPrice: null }
                                 ]
                             },
                             {
@@ -355,13 +422,13 @@
                                 title: "Hair Care Sessions",
                                 icon: "fa-spa",
                                 items: [
-                                    { name: "Scalp Detox Session", price: "15 JOD" },
-                                    { name: "Q-Web Deep Nourishing & Hydration Session", price: "15 JOD" },
-                                    { name: "Grapeseed Oil Internal Hydration Session", price: "10 JOD" },
-                                    { name: "Package: Scalp Detox + Q-Web Session", price: "23 JOD" },
-                                    { name: "Package: Scalp Detox + Grapeseed Oil Session", price: "20 JOD" },
-                                    { name: "Split Ends Removal Session (By hair condition)", price: "7 - 12 JOD" },
-                                    { name: "Add Haircut + Blow Dry to Care Sessions", price: "5 JOD" }
+                                    { name: "Scalp Detox Session", price: "15 JOD", numericPrice: 15 },
+                                    { name: "Q-Web Deep Nourishing & Hydration Session", price: "15 JOD", numericPrice: 15 },
+                                    { name: "Grapeseed Oil Internal Hydration Session", price: "10 JOD", numericPrice: 10 },
+                                    { name: "Package: Scalp Detox + Q-Web Session", price: "23 JOD", numericPrice: 23 },
+                                    { name: "Package: Scalp Detox + Grapeseed Oil Session", price: "20 JOD", numericPrice: 20 },
+                                    { name: "Split Ends Removal Session (By hair condition)", price: "7 - 12 JOD", numericPrice: null },
+                                    { name: "Add Haircut + Blow Dry to Care Sessions", price: "5 JOD", numericPrice: 5 }
                                 ]
                             },
                             {
@@ -369,8 +436,8 @@
                                 title: "Permanent Hair Treatment",
                                 icon: "fa-spray-can-sparkles",
                                 items: [
-                                    { name: "Gold Water Keratin Treatment (By length & thickness)", price: "From 50 JOD" },
-                                    { name: "Hair Botox Treatment (By length & thickness)", price: "From 35 JOD" }
+                                    { name: "Gold Water Keratin Treatment (By length & thickness)", price: "From 50 JOD", numericPrice: null },
+                                    { name: "Hair Botox Treatment (By length & thickness)", price: "From 35 JOD", numericPrice: null }
                                 ]
                             }
                         ]
@@ -381,18 +448,18 @@
                         title: "Skin Care",
                         isSub: false,
                         items: [
-                            { name: "HydraFacial", price: "20 JOD" },
-                            { name: "Dermapen (Starting from)", price: "From 20 JOD" },
-                            { name: "Hands HydraFacial", price: "10 JOD" },
-                            { name: "Hands Dermapen", price: "20 JOD" },
-                            { name: "3 Dermapen Sessions + Face Mesotherapy (Free Hands HydraFacial)", price: "65 JOD" },
-                            { name: "Dermapen + Exosomes", price: "30 JOD" },
-                            { name: "PRX Smart Peeling + Dermapen", price: "45 JOD" },
-                            { name: "Full Body Diamond Peeling Session", price: "40 JOD" },
-                            { name: "Face Diamond Peeling Session", price: "15 JOD" },
-                            { name: "Hands Diamond Peeling Session", price: "10 JOD" },
-                            { name: "Face & Hands Diamond Peeling Session", price: "20 JOD" },
-                            { name: "Dermaplaning", price: "10 JOD" }
+                            { name: "HydraFacial", price: "20 JOD", numericPrice: 20 },
+                            { name: "Dermapen (Starting from)", price: "From 20 JOD", numericPrice: null },
+                            { name: "Hands HydraFacial", price: "10 JOD", numericPrice: 10 },
+                            { name: "Hands Dermapen", price: "20 JOD", numericPrice: 20 },
+                            { name: "3 Dermapen Sessions + Face Mesotherapy (Free Hands HydraFacial)", price: "65 JOD", numericPrice: 65 },
+                            { name: "Dermapen + Exosomes", price: "30 JOD", numericPrice: 30 },
+                            { name: "PRX Smart Peeling + Dermapen", price: "45 JOD", numericPrice: 45 },
+                            { name: "Full Body Diamond Peeling Session", price: "40 JOD", numericPrice: 40 },
+                            { name: "Face Diamond Peeling Session", price: "15 JOD", numericPrice: 15 },
+                            { name: "Hands Diamond Peeling Session", price: "10 JOD", numericPrice: 10 },
+                            { name: "Face & Hands Diamond Peeling Session", price: "20 JOD", numericPrice: 20 },
+                            { name: "Dermaplaning", price: "10 JOD", numericPrice: 10 }
                         ]
                     },
                     {
@@ -401,21 +468,21 @@
                         title: "Nail Care",
                         isSub: false,
                         items: [
-                            { name: "Pedicure & Manicure without Polish", price: "12 JOD" },
-                            { name: "Pedicure & Manicure with Regular Polish", price: "14 JOD" },
-                            { name: "Foot Callus Remover Session", price: "15 JOD" },
-                            { name: "Manicure + Nail Extensions", price: "15 JOD" },
-                            { name: "Manicure + Gel Color", price: "15 JOD" },
-                            { name: "Pedicure + Gel Color", price: "15 JOD" },
-                            { name: "Pedicure & Manicure + Gel Color", price: "30 JOD" },
-                            { name: "Manicure + Nail Extensions + Gel Color", price: "25 JOD" },
-                            { name: "Manicure + Gel-X", price: "35 JOD" },
-                            { name: "Gel Extensions", price: "45 JOD" },
-                            { name: "Hand Paraffin Wax", price: "6 JOD" },
-                            { name: "Foot Paraffin Wax", price: "7 JOD" },
-                            { name: "Hands & Feet Paraffin Wax", price: "10 JOD" },
-                            { name: "Scrub", price: "2 JOD" },
-                            { name: "Nail Art (Starting from)", price: "From 2 JOD" }
+                            { name: "Pedicure & Manicure without Polish", price: "12 JOD", numericPrice: 12 },
+                            { name: "Pedicure & Manicure with Regular Polish", price: "14 JOD", numericPrice: 14 },
+                            { name: "Foot Callus Remover Session", price: "15 JOD", numericPrice: 15 },
+                            { name: "Manicure + Nail Extensions", price: "15 JOD", numericPrice: 15 },
+                            { name: "Manicure + Gel Color", price: "15 JOD", numericPrice: 15 },
+                            { name: "Pedicure + Gel Color", price: "15 JOD", numericPrice: 15 },
+                            { name: "Pedicure & Manicure + Gel Color", price: "30 JOD", numericPrice: 30 },
+                            { name: "Manicure + Nail Extensions + Gel Color", price: "25 JOD", numericPrice: 25 },
+                            { name: "Manicure + Gel-X", price: "35 JOD", numericPrice: 35 },
+                            { name: "Gel Extensions", price: "45 JOD", numericPrice: 45 },
+                            { name: "Hand Paraffin Wax", price: "6 JOD", numericPrice: 6 },
+                            { name: "Foot Paraffin Wax", price: "7 JOD", numericPrice: 7 },
+                            { name: "Hands & Feet Paraffin Wax", price: "10 JOD", numericPrice: 10 },
+                            { name: "Scrub", price: "2 JOD", numericPrice: 2 },
+                            { name: "Nail Art (Starting from)", price: "From 2 JOD", numericPrice: null }
                         ]
                     },
                     {
@@ -424,12 +491,12 @@
                         title: "Physical Wellness",
                         isSub: false,
                         items: [
-                            { name: "Cupping Session for Back, Shoulders & Neck (7 Cups)", price: "15 JOD" },
-                            { name: "Cupping Session for Knee Pain", price: "7 JOD" },
-                            { name: "Cupping Session for Head", price: "7 JOD" },
-                            { name: "Cupping Session for Foot & Ankle", price: "7 JOD" },
-                            { name: "Full-Body Comprehensive Cupping Session", price: "25 JOD" },
-                            { name: "Blood Circulation Massage (15 min)", price: "10 JOD" }
+                            { name: "Cupping Session for Back, Shoulders & Neck (7 Cups)", price: "15 JOD", numericPrice: 15 },
+                            { name: "Cupping Session for Knee Pain", price: "7 JOD", numericPrice: 7 },
+                            { name: "Cupping Session for Head", price: "7 JOD", numericPrice: 7 },
+                            { name: "Cupping Session for Foot & Ankle", price: "7 JOD", numericPrice: 7 },
+                            { name: "Full-Body Comprehensive Cupping Session", price: "25 JOD", numericPrice: 25 },
+                            { name: "Blood Circulation Massage (15 min)", price: "10 JOD", numericPrice: 10 }
                         ]
                     },
                     {
@@ -438,13 +505,13 @@
                         title: "Facial Hair Removal",
                         isSub: false,
                         items: [
-                            { name: "Full Face Wax", price: "5 JOD" },
-                            { name: "Full Face Wax with Chin & Neck", price: "7 JOD" },
-                            { name: "Full Face Threading", price: "5 JOD" },
-                            { name: "Eyebrows", price: "2 JOD" },
-                            { name: "Upper Lip", price: "1 JOD" },
-                            { name: "Dermaplaning Facial Hair Removal Session", price: "10 JOD" },
-                            { name: "Flamingo Shaving Facial Hair Removal", price: "3 JOD" }
+                            { name: "Full Face Wax", price: "5 JOD", numericPrice: 5 },
+                            { name: "Full Face Wax with Chin & Neck", price: "7 JOD", numericPrice: 7 },
+                            { name: "Full Face Threading", price: "5 JOD", numericPrice: 5 },
+                            { name: "Eyebrows", price: "2 JOD", numericPrice: 2 },
+                            { name: "Upper Lip", price: "1 JOD", numericPrice: 1 },
+                            { name: "Dermaplaning Facial Hair Removal Session", price: "10 JOD", numericPrice: 10 },
+                            { name: "Flamingo Shaving Facial Hair Removal", price: "3 JOD", numericPrice: 3 }
                         ]
                     },
                     {
@@ -453,21 +520,189 @@
                         title: "Lashes & Brows",
                         isSub: false,
                         items: [
-                            { name: "LVL Lash Lift", price: "15 JOD" },
-                            { name: "Havana Brow Lamination with Bleaching", price: "15 JOD" },
-                            { name: "Lash Lift + Brow Lamination", price: "25 JOD" },
-                            { name: "Brow Bleaching without Lamination", price: "5 JOD" },
-                            { name: "Daily Strip Lashes Application", price: "3 JOD" },
-                            { name: "Weekly Lashes Application", price: "10 JOD" },
-                            { name: "Monthly Classic Lash Extensions", price: "25 JOD" },
-                            { name: "Monthly Hybrid Lash Extensions", price: "30 JOD" },
-                            { name: "Monthly Volume Lash Extensions", price: "40 JOD" },
-                            { name: "Monthly Silk Lash Extensions", price: "50 JOD" }
+                            { name: "LVL Lash Lift", price: "15 JOD", numericPrice: 15 },
+                            { name: "Havana Brow Lamination with Bleaching", price: "15 JOD", numericPrice: 15 },
+                            { name: "Lash Lift + Brow Lamination", price: "25 JOD", numericPrice: 25 },
+                            { name: "Brow Bleaching without Lamination", price: "5 JOD", numericPrice: 5 },
+                            { name: "Daily Strip Lashes Application", price: "3 JOD", numericPrice: 3 },
+                            { name: "Weekly Lashes Application", price: "10 JOD", numericPrice: 10 },
+                            { name: "Monthly Classic Lash Extensions", price: "25 JOD", numericPrice: 25 },
+                            { name: "Monthly Hybrid Lash Extensions", price: "30 JOD", numericPrice: 30 },
+                            { name: "Monthly Volume Lash Extensions", price: "40 JOD", numericPrice: 40 },
+                            { name: "Monthly Silk Lash Extensions", price: "50 JOD", numericPrice: 50 }
                         ]
                     }
                 ]
             }
         };
+
+        // جلب تفاصيل الخدمة من مفتاحها (catId|subId|index)
+        function getServiceByKey(key) {
+            const [catId, subId, idxStr] = key.split('|');
+            const idx = parseInt(idxStr, 10);
+            const data = translations[currentLang];
+            const cat = data.categories.find(c => c.id === catId);
+            if (!cat) return null;
+
+            if (subId === 'none') {
+                return {
+                    key,
+                    sectionTitle: cat.title,
+                    item: cat.items[idx]
+                };
+            } else {
+                const sub = cat.subSections.find(s => s.id === subId);
+                if (!sub) return null;
+                return {
+                    key,
+                    sectionTitle: `${cat.title} (${sub.title})`,
+                    item: sub.items[idx]
+                };
+            }
+        }
+
+        function toggleServiceSelection(key, event) {
+            if (event) event.stopPropagation();
+            const index = selectedServices.indexOf(key);
+            if (index > -1) {
+                selectedServices.splice(index, 1);
+            } else {
+                selectedServices.push(key);
+            }
+            renderMenu();
+            if (currentModalSubId) {
+                openHairModal(currentModalSubId);
+            }
+            updateCartUI();
+            if (document.getElementById('cartModal').style.display === 'block') {
+                renderCartModalContent();
+            }
+        }
+
+        function calculateSummary() {
+            const data = translations[currentLang];
+            let fixedTotal = 0;
+            let hasVariable = false;
+            let hasFixed = false;
+
+            selectedServices.forEach(key => {
+                const info = getServiceByKey(key);
+                if (!info || !info.item) return;
+                if (info.item.numericPrice !== null && info.item.numericPrice !== undefined) {
+                    fixedTotal += info.item.numericPrice;
+                    hasFixed = true;
+                } else {
+                    hasVariable = true;
+                }
+            });
+
+            let summaryText = '';
+            if (hasFixed && hasVariable) {
+                summaryText = `${fixedTotal} ${data.currency} (${data.plusConsultation})`;
+            } else if (hasFixed) {
+                summaryText = `${fixedTotal} ${data.currency}`;
+            } else if (hasVariable) {
+                summaryText = data.consultationOnly;
+            } else {
+                summaryText = `0 ${data.currency}`;
+            }
+
+            return { fixedTotal, hasFixed, hasVariable, summaryText };
+        }
+
+        function updateCartUI() {
+            const data = translations[currentLang];
+            const bar = document.getElementById('floatingCartBar');
+            const countEl = document.getElementById('cartCount');
+            const labelEl = document.getElementById('cartBarLabel');
+            const totalEl = document.getElementById('cartBarTotal');
+            const actionBtn = document.getElementById('cartBarActionBtn');
+
+            if (selectedServices.length === 0) {
+                bar.style.display = 'none';
+                return;
+            }
+
+            const summary = calculateSummary();
+            bar.style.display = 'flex';
+            countEl.innerText = selectedServices.length;
+            labelEl.innerText = data.cartBarLabel;
+            totalEl.innerText = summary.summaryText;
+            actionBtn.innerHTML = `${data.cartBarAction} <i class="fa-brands fa-whatsapp"></i>`;
+        }
+
+        function renderCartModalContent() {
+            const data = translations[currentLang];
+            document.getElementById('cartModalTitle').innerText = data.cartTitle;
+            document.getElementById('clearCartBtn').innerText = data.clearBtn;
+            document.getElementById('sendWaBtn').innerHTML = `<i class="fa-brands fa-whatsapp"></i> ${data.sendWaBtn}`;
+            document.getElementById('cartNoteText').innerText = data.noteText;
+
+            const body = document.getElementById('cartModalBody');
+            if (selectedServices.length === 0) {
+                body.innerHTML = `<p style="text-align:center; padding: 20px; color: #777;">${data.emptyCart}</p>`;
+                document.getElementById('cartTotalSummary').innerText = '';
+                return;
+            }
+
+            body.innerHTML = selectedServices.map(key => {
+                const info = getServiceByKey(key);
+                if (!info) return '';
+                return `
+                    <div class="cart-item">
+                        <div class="cart-item-details">
+                            <span class="cart-item-cat">${info.sectionTitle}</span>
+                            <h4>${info.item.name}</h4>
+                            <span class="cart-item-price">${info.item.price}</span>
+                        </div>
+                        <button class="remove-item-btn" onclick="toggleServiceSelection('${key}', event)" title="Remove">
+                            <i class="fa-solid fa-trash"></i>
+                        </button>
+                    </div>
+                `;
+            }).join('');
+
+            const summary = calculateSummary();
+            document.getElementById('cartTotalSummary').innerHTML = `<span>${data.fixedTotalLabel}</span> <strong>${summary.summaryText}</strong>`;
+        }
+
+        function openCartModal() {
+            renderCartModalContent();
+            document.getElementById('cartModal').style.display = 'block';
+            document.body.style.overflow = 'hidden';
+        }
+
+        function closeCartModal() {
+            document.getElementById('cartModal').style.display = 'none';
+            document.body.style.overflow = 'auto';
+        }
+
+        function clearCart() {
+            selectedServices = [];
+            renderMenu();
+            if (currentModalSubId) openHairModal(currentModalSubId);
+            updateCartUI();
+            closeCartModal();
+        }
+
+        function sendToWhatsApp() {
+            if (selectedServices.length === 0) return;
+            const data = translations[currentLang];
+            let message = data.waHeader;
+
+            selectedServices.forEach((key, i) => {
+                const info = getServiceByKey(key);
+                if (!info) return;
+                message += `${i + 1}. *${info.sectionTitle}*: ${info.item.name} — ${info.item.price}\n`;
+            });
+
+            const summary = calculateSummary();
+            message += `${data.waTotal}${summary.summaryText}`;
+            message += data.waNote;
+
+            const encoded = encodeURIComponent(message);
+            window.open(`https://wa.me/${SALON_PHONE}?text=${encoded}`, '_blank');
+        }
 
         function renderMenu() {
             const data = translations[currentLang];
@@ -498,12 +733,21 @@
                     });
                     contentHtml += `</div>`;
                 } else {
-                    contentHtml = cat.items.map(item => `
-                        <div class="service-item">
-                            <span>${item.name}</span>
-                            <span class="price">${item.price}</span>
-                        </div>
-                    `).join('');
+                    contentHtml = cat.items.map((item, idx) => {
+                        const key = `${cat.id}|none|${idx}`;
+                        const isSelected = selectedServices.includes(key);
+                        return `
+                            <div class="service-item ${isSelected ? 'selected' : ''}" onclick="toggleServiceSelection('${key}', event)">
+                                <span class="service-name">${item.name}</span>
+                                <div class="service-right">
+                                    <span class="price">${item.price}</span>
+                                    <button class="select-btn ${isSelected ? 'active' : ''}" onclick="toggleServiceSelection('${key}', event)">
+                                        <i class="fa-solid ${isSelected ? 'fa-check' : 'fa-plus'}"></i>
+                                    </button>
+                                </div>
+                            </div>
+                        `;
+                    }).join('');
                 }
 
                 container.innerHTML += `
@@ -519,6 +763,7 @@
                     </div>
                 `;
             });
+            updateCartUI();
         }
 
         function toggleSection(id) {
@@ -527,6 +772,7 @@
         }
 
         function openHairModal(subId) {
+            currentModalSubId = subId;
             const data = translations[currentLang];
             const hairCategory = data.categories.find(c => c.id === 'hair');
             const subSec = hairCategory.subSections.find(s => s.id === subId);
@@ -536,13 +782,20 @@
             document.getElementById('modalTitle').innerText = subSec.title;
 
             let html = '';
-            subSec.items.forEach(item => {
+            subSec.items.forEach((item, idx) => {
+                const key = `hair|${subId}|${idx}`;
+                const isSelected = selectedServices.includes(key);
                 html += `
-                    <div class="modal-item">
+                    <div class="modal-item ${isSelected ? 'selected' : ''}" onclick="toggleServiceSelection('${key}', event)">
                         <div class="modal-item-info">
                             <h4>${item.name}</h4>
                         </div>
-                        <div class="modal-item-price">${item.price}</div>
+                        <div class="service-right">
+                            <div class="modal-item-price">${item.price}</div>
+                            <button class="select-btn ${isSelected ? 'active' : ''}" onclick="toggleServiceSelection('${key}', event)">
+                                <i class="fa-solid ${isSelected ? 'fa-check' : 'fa-plus'}"></i>
+                            </button>
+                        </div>
                     </div>
                 `;
             });
@@ -553,14 +806,19 @@
         }
 
         function closeModal() {
+            currentModalSubId = null;
             document.getElementById('hairModal').style.display = 'none';
             document.body.style.overflow = 'auto';
         }
 
         window.onclick = function(event) {
-            const modal = document.getElementById('hairModal');
-            if (event.target === modal) {
+            const hairModal = document.getElementById('hairModal');
+            const cartModal = document.getElementById('cartModal');
+            if (event.target === hairModal) {
                 closeModal();
+            }
+            if (event.target === cartModal) {
+                closeCartModal();
             }
         }
 
